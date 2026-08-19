@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice + Payment Flow (Dummy Test Data)</title>
+<style>
+  :root{
+    --border:#e6e8eb;
+    --muted:#6b7280;
+    --text:#1f2430;
+    --accent-top:#2f9c8f;
+    --pending-bg:#fde6cf;
+    --pending-text:#b5560a;
+    --pay-red:#d3402e;
+    --pay-red-hover:#b8331f;
+    --green:#3fa85e;
+    --green-bg:#eef9f0;
+    --navy:#111a33;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#eef0f2;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--text);
+  }
+  .dummy-tag{
+    text-align:center;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
+    color:#9ca3af;padding:14px 16px 0;
+  }
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  /* ---------- INVOICE SCREEN ---------- */
+  #screen-invoice{padding:18px 16px 40px;}
+  .card{
+    max-width:640px;margin:0 auto;background:#fff;border-radius:10px;
+    overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);
+  }
+  .topbar{height:6px;background:var(--accent-top);}
+  .inner{padding:36px 40px 28px;}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;}
+  .header h1{font-size:32px;margin:0;font-weight:800;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:56px;height:56px;border-radius:10px;border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);
+    background:#fafafa;
+  }
+  .brand-name{font-size:24px;font-weight:700;}
+
+  .meta-grid{
+    display:grid;grid-template-columns:1fr 1fr 1fr;
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+    padding:22px 0;margin-bottom:22px;gap:16px;
+  }
+  .meta-grid > div{padding:0 4px;}
+  .meta-grid > div + div{border-left:1px solid var(--border);padding-left:20px;}
+  .label{color:var(--muted);font-size:14px;margin-bottom:2px;}
+  .value{font-size:15px;margin-bottom:16px;word-break:break-word;}
+  .value:last-child{margin-bottom:0;}
+  .bill-name{font-weight:700;}
+
+  .status-pill{
+    display:inline-block;background:var(--pending-bg);color:var(--pending-text);
+    font-weight:600;font-size:14px;padding:8px 16px;border-radius:8px;margin-bottom:16px;
+  }
+  .status-pill.paid{background:var(--green-bg);color:var(--green);}
+  .note{color:#374151;font-size:15px;line-height:1.5;margin-bottom:26px;}
+
+  h2.section-title{font-size:22px;margin:0 0 12px;}
+
+  table{width:100%;border-collapse:collapse;margin-bottom:8px;border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  thead th{text-align:right;font-size:14px;color:#374151;font-weight:600;padding:12px 10px;background:#f7f8f9;}
+  thead th:first-child{text-align:left;}
+  tbody td{padding:18px 10px;font-size:15px;text-align:right;}
+  tbody td:first-child{text-align:left;}
+  tfoot td{padding:14px 10px;font-size:15px;text-align:right;background:#f7f8f9;font-weight:600;}
+  tfoot td.total-label{color:#374151;}
+  tfoot td.total-value{color:var(--pay-red);font-size:16px;}
+
+  .terms-title{font-size:18px;font-weight:700;margin:26px 0 10px;}
+  .autodebit{
+    display:flex;align-items:center;gap:14px;border:1px solid var(--border);border-radius:10px;
+    padding:16px 18px;margin-bottom:0;
+  }
+  .autodebit .icon{
+    width:36px;height:36px;border-radius:50%;background:#f0f1f3;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .autodebit .texts{flex:1;}
+  .autodebit .t1{font-weight:600;font-size:15px;}
+  .autodebit .t2{color:var(--muted);font-size:13px;margin-top:2px;}
+  .toggle{
+    width:42px;height:24px;border-radius:12px;background:#d5d8dc;position:relative;
+    flex-shrink:0;cursor:pointer;border:none;padding:0;transition:background .15s ease;
+  }
+  .toggle::after{
+    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.25);transition:left .15s ease;
+  }
+  .toggle.on{background:var(--green);}
+  .toggle.on::after{left:20px;}
+
+  .autodebit-notice{
+    display:none;align-items:center;gap:10px;background:var(--green-bg);color:#2c7a45;
+    border-radius:8px;padding:12px 14px;font-size:14px;margin-top:10px;
+  }
+  .autodebit-notice.show{display:flex;}
+  .autodebit-notice .close-x{margin-left:auto;cursor:pointer;color:#6b9b7a;background:none;border:none;font-size:16px;line-height:1;}
+
+  .pay-btn{
+    display:block;width:100%;text-align:center;background:var(--pay-red);color:#fff;border:none;
+    padding:16px;font-size:16px;font-weight:700;border-radius:8px;cursor:pointer;
+    margin-top:24px;margin-bottom:24px;text-decoration:none;
+  }
+  .pay-btn:hover{background:var(--pay-red-hover);}
+  .pay-btn.green{background:var(--green);}
+  .pay-btn.green:hover{background:#358f4f;}
+  .pay-btn:disabled{opacity:.6;cursor:not-allowed;}
+
+  .footer{border-top:1px solid var(--border);padding-top:18px;font-size:14px;color:#4b5563;}
+  .footer a{color:var(--pay-red);text-decoration:none;}
+  .footer p{margin:0 0 8px;}
+
+  .bottom-bar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 40px;font-size:13px;color:var(--muted);border-top:1px solid var(--border);
+  }
+
+  @media (max-width:520px){
+    .inner{padding:24px 20px;}
+    .meta-grid{grid-template-columns:1fr;}
+    .meta-grid > div + div{border-left:none;border-top:1px solid var(--border);padding-left:0;padding-top:16px;}
+    .header h1{font-size:26px;}
+    .bottom-bar{padding:14px 20px;flex-direction:column;gap:6px;align-items:flex-start;}
+  }
+
+  /* ---------- PAYMENT SCREEN ---------- */
+  #screen-payment{padding-bottom:40px;}
+  .pay-topbar{
+    background:var(--navy);color:#fff;font-size:14px;
+    padding:14px 20px;display:flex;justify-content:center;align-items:center;gap:8px;
+    flex-wrap:wrap;text-align:center;
+  }
+  .pay-topbar .chip{
+    background:var(--pay-red);color:#fff;font-weight:700;border-radius:5px;
+    padding:3px 9px;font-size:14px;
+  }
+  .pay-lang{
+    max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;justify-content:flex-end;
+  }
+  .pay-lang select{
+    border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:14px;
+    background:#fff;color:var(--text);
+  }
+  .pay-logo-wrap{text-align:center;padding:20px 20px 10px;}
+  .pay-logo{
+    width:90px;height:90px;border-radius:16px;background:var(--pay-red);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;
+    margin:0 auto 10px;letter-spacing:1px;
+  }
+  .pay-logo-name{font-size:20px;font-weight:700;color:#374151;}
+
+  .pay-layout{
+    max-width:1180px;margin:0 auto;padding:20px;
+    display:grid;grid-template-columns:1.4fr 1fr;gap:30px;
+  }
+  @media (max-width:900px){
+    .pay-layout{grid-template-columns:1fr;}
+  }
+  .pay-title{font-size:22px;font-weight:700;margin:0 0 16px;}
+  .pay-form-card{
+    background:#fff;border:1px solid var(--border);border-radius:10px;padding:28px 26px;
+  }
+  .pay-form-card h3{font-size:16px;margin:0 0 16px;}
+  .cards-icons{display:flex;gap:6px;margin-bottom:20px;}
+  .cards-icons span{
+    border:1px solid var(--border);border-radius:4px;font-size:11px;font-weight:700;
+    padding:4px 8px;color:var(--muted);
+  }
+  .field-row{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px;}
+  .field-row.two{grid-template-columns:1fr 1fr;}
+  .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;}
+  .field label .req{color:var(--pay-red);}
+  .field input{
+    width:100%;border:1px solid var(--border);border-radius:8px;padding:12px 14px;
+    font-size:15px;color:var(--text);background:#fff;
+  }
+  .field input:focus{outline:2px solid #b9d4ff;border-color:#7fa8e6;}
+  .accordion{
+    border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:16px;
+    display:flex;justify-content:space-between;align-items:center;cursor:pointer;
+    font-size:14px;font-weight:600;
+  }
+  .accordion-body{
+    display:none;padding:0 14px 14px;font-size:13px;color:var(--muted);line-height:1.5;
+  }
+  .accordion-body.open{display:block;}
+  .checkbox-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;font-size:14px;}
+  .checkbox-row input{margin-top:3px;}
+  .install-title{font-size:14px;font-weight:600;margin-bottom:4px;}
+  .install-sub{font-size:13px;color:var(--muted);margin-bottom:10px;}
+  select.tenor{
+    width:100%;border:1px solid var(--border);border-radius:8px;padding:12px 14px;
+    font-size:15px;background:#efefef;color:#6b7280;margin-bottom:20px;
+  }
+  .pay-btn2{
+    display:block;width:100%;text-align:center;padding:14px;border-radius:8px;
+    font-size:15px;font-weight:700;border:none;cursor:pointer;margin-bottom:12px;
+    background:#f0a99f;color:#fff;
+  }
+  .pay-btn2.enabled{background:var(--pay-red);}
+  .pay-btn2.enabled:hover{background:var(--pay-red-hover);}
+  .back-btn{
+    display:block;width:100%;text-align:center;padding:14px;border-radius:8px;
+    font-size:15px;font-weight:700;border:1px solid var(--pay-red);color:var(--pay-red);
+    background:#fff;cursor:pointer;
+  }
+
+  .order-card{
+    background:#fff;border:1px solid var(--border);border-radius:10px;padding:24px;
+    height:fit-content;
+  }
+  .order-card h3{font-size:16px;margin:0;display:inline-block;}
+  .order-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+  .order-head a{color:var(--pay-red);font-size:13px;text-decoration:none;font-weight:600;}
+  .order-inv{font-size:13px;color:var(--muted);margin-bottom:18px;}
+  .order-label{font-size:13px;color:var(--muted);margin-bottom:4px;}
+  .order-total{font-size:26px;font-weight:800;color:var(--pay-red);margin-bottom:18px;}
+  .order-row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;}
+  .order-row.strong{font-weight:700;}
+  .order-row.strong .v{color:var(--pay-red);}
+  hr.thin{border:none;border-top:1px solid var(--border);margin:16px 0;}
+  .cust-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px;}
+  .cust-grid .l{color:var(--muted);font-size:13px;margin-bottom:2px;}
+  .bill-card{
+    background:#fff;border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:18px;
+  }
+  .bill-head{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:4px;}
+  .bill-head a{color:var(--pay-red);font-size:13px;font-weight:600;text-decoration:none;}
+  .bill-sub{font-size:13px;color:var(--muted);}
+  .secure{text-align:center;font-size:13px;color:var(--muted);margin-top:20px;display:flex;
+    justify-content:center;align-items:center;gap:8px;}
+  .secure .mini-logo{
+    width:22px;height:22px;background:var(--pay-red);color:#fff;font-size:9px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;border-radius:4px;
+  }
+
+  /* ---------- SUCCESS SCREEN ---------- */
+  #screen-success{padding:60px 16px;text-align:center;}
+  .success-card{
+    max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:48px 32px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08);
+  }
+  .success-check{
+    width:64px;height:64px;border-radius:50%;background:var(--green-bg);color:var(--green);
+    display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 20px;
+  }
+  .success-card h2{margin:0 0 10px;font-size:22px;}
+  .success-card p{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 24px;}
+  .link-btn{
+    display:inline-block;background:var(--pay-red);color:#fff;text-decoration:none;
+    padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;border:none;
+  }
+</style>
+</head>
+<body>
+
+<div class="dummy-tag">Dummy / test flow only — data fiktif, tidak ada pembayaran nyata</div>
+
+<!-- ============ SCREEN 1: INVOICE ============ -->
+<section id="screen-invoice" class="screen active">
+  <div class="card">
+    <div class="topbar"></div>
+    <div class="inner">
+      <div class="header">
+        <h1>Invoice</h1>
+        <div class="brand">
+          <div class="brand-mark">LOGO</div>
+          <div class="brand-name">Test BaaS</div>
+        </div>
+      </div>
+
+      <div class="meta-grid">
+        <div>
+          <div class="label">Subscription ID:</div>
+          <div class="value">SUB00000001</div>
+          <div class="label">Invoice ID:</div>
+          <div class="value">INVSUB00000001Test</div>
+          <div class="label">Member ID:</div>
+          <div class="value">CST-0000-0000000000</div>
+        </div>
+        <div>
+          <div class="label">Amount Due:</div>
+          <div class="value">IDR 2.000</div>
+          <div class="label">Due Date:</div>
+          <div class="value">19 August 2026</div>
+        </div>
+        <div>
+          <div class="label">Bill to:</div>
+          <div class="value bill-name">Test User</div>
+          <div class="value">testuser@example.com</div>
+          <div class="value">62800000000000</div>
+        </div>
+      </div>
+
+      <span id="status-pill" class="status-pill">Pending Payment</span>
+      <p class="note">
+        You can find the details for your August 2026 (Cycle 1) below.
+        Please pay before 19 August 2026 23:59:59 GMT+7.
+      </p>
+
+      <h2 class="section-title">Details</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Qty</th><th>Price</th><th>Discount</th><th>Subtotal</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Test Monthly Item</td>
+            <td>1</td>
+            <td>IDR 2.000</td>
+            <td>-</td>
+            <td>IDR 2.000 /bulan</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" class="total-label">Total</td>
+            <td class="total-value">IDR 2.000</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="terms-title">Terms and Condition</div>
+      <div class="autodebit">
+        <div class="icon">💳</div>
+        <div class="texts">
+          <div class="t1">Enroll in Auto-debit</div>
+          <div class="t2">Automatically pay future invoices on the due date.</div>
+        </div>
+        <button id="autodebit-toggle" class="toggle" onclick="toggleAutodebit()" aria-label="Toggle auto-debit"></button>
+      </div>
+      <div id="autodebit-notice" class="autodebit-notice">
+        <span>✓</span>
+        <span>Auto-debit is enabled. Your future invoices will be paid automatically on the due date.</span>
+        <button class="close-x" onclick="dismissNotice()">✕</button>
+      </div>
+
+      <button id="main-pay-btn" class="pay-btn" onclick="goToPayment()">Pay Now</button>
+
+      <div class="footer">
+        <p>You received this email because you made a transaction at <strong>Test BaaS</strong>.</p>
+        <p>Any question? Contact <a href="#">care@example.com</a></p>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <span>INVSUB00000001Test</span>
+      <span>Powered by Test</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 2: PAYMENT ============ -->
+<section id="screen-payment" class="screen">
+  <div class="pay-topbar">
+    <span>Complete Payment in</span>
+    <span class="chip">08</span><span>Hours,</span>
+    <span class="chip">13</span><span>Minutes,</span>
+    <span class="chip">46</span><span>Seconds</span>
+  </div>
+  <div class="pay-lang">
+    <select><option>English</option><option>Bahasa Indonesia</option></select>
+  </div>
+  <div class="pay-logo-wrap">
+    <div class="pay-logo">TEST</div>
+    <div class="pay-logo-name">Test BaaS</div>
+  </div>
+
+  <div class="pay-layout">
+    <div>
+      <h2 class="pay-title">Choose Payment Method</h2>
+      <div class="pay-form-card">
+        <h3>Cards</h3>
+        <div class="cards-icons"><span>VISA</span><span>MC</span><span>JCB</span></div>
+
+        <h3 style="margin-top:0;">Form Payment</h3>
+        <div class="field-row">
+          <div class="field">
+            <label>Credit/Debit Number <span class="req">*</span></label>
+            <input type="text" placeholder="Insert Credit/Debit Number" maxlength="19" oninput="formatCard(this)">
+          </div>
+        </div>
+        <div class="field-row two">
+          <div class="field">
+            <label>Expiry Date <span class="req">*</span></label>
+            <input type="text" placeholder="mm / yy" maxlength="7" oninput="formatExpiry(this)">
+          </div>
+          <div class="field">
+            <label>CVV <span class="req">*</span></label>
+            <input type="text" placeholder="i.e. 123" maxlength="3">
+          </div>
+        </div>
+
+        <div class="accordion" onclick="toggleAccordion()">
+          <span>Terms and Conditions</span><span>⌄</span>
+        </div>
+        <div id="accordion-body" class="accordion-body">
+          This is dummy test copy for a terms and conditions panel. No real terms apply — this flow only exists for UI testing purposes.
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox">
+          <span>Save card details and authorize DOKU to deduct my balance automatically<span class="req">*</span></span>
+        </label>
+
+        <div class="install-title">Installment Plan</div>
+        <div class="install-sub">Choose Installment plan for your payment</div>
+        <select class="tenor"><option>Select option tenor</option><option>3 months</option><option>6 months</option></select>
+
+        <button id="pay-now-btn" class="pay-btn2" onclick="submitPayment()">Pay Now</button>
+        <button class="back-btn" onclick="goToInvoice()">Back</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="order-card">
+        <div class="order-head"><h3>Order Summary</h3><a href="#" onclick="return false;">Hide Detail</a></div>
+        <div class="order-inv">Invoice Number: INVSUB00000001Test</div>
+
+        <div class="order-label">Total Payment</div>
+        <div class="order-total">IDR 2.000</div>
+
+        <div class="order-row"><span>Subtotal</span><span>IDR 2.000</span></div>
+        <div class="order-row strong"><span>Total Payment</span><span class="v">IDR 2.000</span></div>
+
+        <hr class="thin">
+        <h3 style="font-size:15px;">Customer Information</h3>
+        <div class="cust-grid" style="margin-top:10px;">
+          <div><div class="l">Name</div><strong>Test User</strong></div>
+          <div><div class="l">Phone Number</div><strong>62800000000000</strong></div>
+        </div>
+      </div>
+
+      <div class="bill-card">
+        <div class="bill-head"><span>Billing Details</span><a href="#" onclick="return false;">See Details</a></div>
+        <div class="bill-sub">Bill ID: SUB00000001</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="secure"><div class="mini-logo">T</div><span>Secure payment by Test</span></div>
+</section>
+
+<!-- ============ SCREEN 3: SUCCESS ============ -->
+<section id="screen-success" class="screen">
+  <div class="success-card">
+    <div class="success-check">✓</div>
+    <h2>Payment successful</h2>
+    <p>This is a dummy confirmation for testing purposes only. IDR 2.000 has been "paid" for invoice INVSUB00000001Test.</p>
+    <button class="link-btn" onclick="goToInvoicePaid()">Back to invoice</button>
+  </div>
+</section>
+
+<script>
+  let autodebitOn = false;
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  function toggleAutodebit(){
+    autodebitOn = !autodebitOn;
+    const btn = document.getElementById('autodebit-toggle');
+    const notice = document.getElementById('autodebit-notice');
+    const mainBtn = document.getElementById('main-pay-btn');
+    btn.classList.toggle('on', autodebitOn);
+    if(autodebitOn){
+      notice.classList.add('show');
+      mainBtn.textContent = 'Schedule Your Payment';
+      mainBtn.classList.add('green');
+    } else {
+      notice.classList.remove('show');
+      mainBtn.textContent = 'Pay Now';
+      mainBtn.classList.remove('green');
+    }
+  }
+
+  function dismissNotice(){
+    document.getElementById('autodebit-notice').classList.remove('show');
+  }
+
+  function goToPayment(){
+    showScreen('screen-payment');
+  }
+
+  function goToInvoice(){
+    showScreen('screen-invoice');
+  }
+
+  function goToInvoicePaid(){
+    document.getElementById('status-pill').textContent = 'Paid';
+    document.getElementById('status-pill').classList.add('paid');
+    document.getElementById('main-pay-btn').disabled = true;
+    document.getElementById('main-pay-btn').textContent = 'Paid';
+    showScreen('screen-invoice');
+  }
+
+  function submitPayment(){
+    showScreen('screen-success');
+  }
+
+  function toggleAccordion(){
+    document.getElementById('accordion-body').classList.toggle('open');
+  }
+
+  function formatCard(input){
+    let v = input.value.replace(/\D/g,'').slice(0,16);
+    input.value = v.replace(/(.{4})/g,'$1 ').trim();
+  }
+
+  function formatExpiry(input){
+    let v = input.value.replace(/\D/g,'').slice(0,4);
+    if(v.length > 2) v = v.slice(0,2) + ' / ' + v.slice(2);
+    input.value = v;
+  }
+</script>
+
+</body>
+</html>
